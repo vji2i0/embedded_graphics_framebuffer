@@ -86,13 +86,18 @@ impl OriginDimensions for FrameBufferDisplay {
 
 impl FrameBufferDisplay {
     pub fn new() -> FrameBufferDisplay {
-        let framebuffer = Framebuffer::new("/dev/fb0").unwrap();
-        let h = framebuffer.var_screen_info.yres;
-        let line_length = framebuffer.fix_screen_info.line_length;
+        let iface = Framebuffer::new("/dev/fb0").unwrap();
+        let mut var_info = iface.var_screen_info.clone();
+        // FB_ACTIVATE_FORCE = 128: activate DRM modeset if CRTC is off/idle
+        var_info.activate |= 128;
+        let _ = Framebuffer::put_var_screeninfo(&iface.device, &var_info);
+
+        let h = iface.var_screen_info.yres;
+        let line_length = iface.fix_screen_info.line_length;
 
         FrameBufferDisplay {
             framebuffer: vec![0u8; (line_length * h) as usize],
-            iface: Framebuffer::new("/dev/fb0").unwrap(),
+            iface,
         }
     }
 }
